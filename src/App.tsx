@@ -26,19 +26,23 @@ export default function App() {
   const [c, setC] = useState<CaseInfo>(() => { try { return { ...emptyCase, ...JSON.parse(localStorage.getItem('fw-case') || '{}') } } catch { return emptyCase } })
   const [ans, setAns] = useState<Ans>(() => { try { return JSON.parse(localStorage.getItem('fw-ans') || '{}') } catch { return {} } })
   const [ev, setEv] = useState<Evidence[]>([])
-  const [picked, setPicked] = useState<RequestId[]>(['reasons', 'review'])
+  const [picked, setPicked] = useState<RequestId[]>(() => { try { return JSON.parse(localStorage.getItem('fw-picked') || '[]') } catch { return [] } })
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { try { localStorage.setItem('fw-picked', JSON.stringify(picked)) } catch { /* ignore */ } }, [picked])
   const [gl] = useState(webgl)
   const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
   useEffect(() => { listEvidence().then(setEv).catch(() => {}) }, [])
   useEffect(() => { try { localStorage.setItem('fw-ans', JSON.stringify(ans)) } catch { /* private mode */ } }, [ans])
   useEffect(() => { try { localStorage.setItem('fw-case', JSON.stringify(c)) } catch { /* private mode */ } }, [c])
   const loadSample = async () => {
+    if (busy) return
+    setBusy(true)
     setC(SAMPLE_CASE); setAns(SAMPLE_ANS); setPicked(['reasons', 'review', 'human', 'systems', 'portable'])
-    setEv(await loadSampleEvidence()); go(0)
+    setEv(await loadSampleEvidence()); setBusy(false); go(0)
   }
   const wipe = async () => {
     if (!confirm('Erase all case details and evidence from this browser?')) return
-    await clearEvidence(); setEv([]); setC(emptyCase); setAns({}); setPicked(['reasons', 'review']); go(0)
+    await clearEvidence(); setEv([]); setC(emptyCase); setAns({}); setPicked([]); go(0)
   }
   const go = (n: number) => { setStep(n); document.getElementById('app')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) }
 
@@ -72,7 +76,7 @@ export default function App() {
       <section aria-label="Why now" className="mt-8 grid gap-4 md:grid-cols-3">
         {[[CalendarClock, '2 Dec 2026', 'Deadline for EU countries to put the Platform Work Directive into national law (Art. 29).', 'bg-white'],
           [Timer, '2 weeks', 'Time a platform has to answer a worker\'s review request in writing (Art. 11(2)).', 'bg-white'],
-          [Globe2, '406 to 8', 'Votes adopting ILO Convention No. 193 on platform work, June 2026 - the first global standard.', 'bg-white']].map(([Icon, big, txt, bg]) => { const I = Icon as typeof CalendarClock; return (
+          [Globe2, '12 Jun 2026', 'ILO adopted Convention No. 193 on decent work in the platform economy. It binds only countries that ratify it.', 'bg-white']].map(([Icon, big, txt, bg]) => { const I = Icon as typeof CalendarClock; return (
           <div key={big as string} className={`card3d ${bg as string} flex items-center gap-4 p-4`}>
             <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border-[3px] border-ink bg-tang"><I strokeWidth={2.6} /></span>
             <div><p className="font-display text-3xl font-extrabold leading-none text-grape">{big as string}</p><p className="mt-1 text-sm font-semibold">{txt as string}</p></div>
@@ -80,7 +84,7 @@ export default function App() {
       </section>
 
       <div id="app" className="mt-10 grid scroll-mt-6 gap-6 lg:grid-cols-[290px_1fr]">
-        <div className="order-2 lg:order-1"><Sidebar step={step} go={go} c={c} ans={ans} ev={ev} picked={picked} onSample={loadSample} onWipe={wipe} /></div>
+        <div className="order-2 lg:order-1"><Sidebar step={step} go={go} c={c} ans={ans} ev={ev} picked={picked} busy={busy} onSample={loadSample} onWipe={wipe} /></div>
         <main className="order-1 lg:order-2">
           <nav aria-label="Steps (mobile)" className="mb-3 flex gap-2 lg:hidden">
             {['Understand', 'Document', 'Act'].map((n, i) => (

@@ -42,7 +42,7 @@ export function buildLetter(c: CaseInfo, picked: RequestId[], ev: Evidence[], to
   lines.push('')
   lines.push('To the extent the national law implementing Directive (EU) 2024/2831 and the GDPR apply to me, I make the following requests:')
   lines.push('')
-  picked.forEach((id, i) => lines.push(`${i + 1}. ${body[id]}`))
+  REQUESTS.filter((r) => picked.includes(r.id)).map((r) => r.id).forEach((id, i) => lines.push(`${i + 1}. ${body[id]}`))
   if (ev.length) {
     lines.push('')
     lines.push(`I keep a dated record of ${ev.length} item(s) relating to this matter and can share it with a worker representative or adviser.`)

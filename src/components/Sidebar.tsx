@@ -10,7 +10,8 @@ const STEPS = [
   { name: 'Act', sub: 'Letter & export', Icon: Send, bg: 'bg-sky' },
 ]
 
-export default function Sidebar({ step, go, c, ans, ev, picked, onSample, onWipe }: {
+export default function Sidebar({ step, go, c, ans, ev, picked, onSample, onWipe, busy }: {
+  busy: boolean;
   step: number; go: (n: number) => void; c: CaseInfo; ans: Ans; ev: Evidence[]; picked: string[]; onSample: () => void; onWipe: () => void
 }) {
   const answered = INDICATORS.filter((i) => ans[i.id]).length
@@ -59,7 +60,7 @@ export default function Sidebar({ step, go, c, ans, ev, picked, onSample, onWipe
       </nav>
 
       <div className="mt-4 grid gap-2">
-        <button className="btn justify-center bg-hot !text-white" onClick={onSample}><Wand2 size={18} strokeWidth={2.8} /> Try a fictional case</button>
+        <button className="btn justify-center bg-hot !text-white" disabled={busy} onClick={onSample}><Wand2 size={18} strokeWidth={2.8} /> {busy ? 'Loading sample…' : 'Try a fictional case'}</button>
         <button className="btn justify-center bg-white" onClick={onWipe}><Eraser size={18} strokeWidth={2.8} /> Erase my data</button>
       </div>
       <p className="mt-3 flex items-start gap-2 rounded-2xl border-[3px] border-ink bg-white p-3 text-xs font-bold"><ShieldCheck size={18} className="shrink-0" /> Everything stays in this browser. Nothing is uploaded.</p>
