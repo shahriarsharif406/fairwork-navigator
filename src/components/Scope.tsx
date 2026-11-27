@@ -1,7 +1,10 @@
 import { EU27, INCIDENTS, INDICATORS, RIGHTS, ELA_GUIDE, type IncidentId } from '../data/rules'
 import type { CaseInfo } from '../lib/letters'
+import type { Ans } from '../lib/summary'
+import { Banknote, Shirt, Eye, Clock, Users } from 'lucide-react'
 
-export type Ans = Record<string, 'yes' | 'no' | 'unsure' | undefined>
+const ICONS = { pay: Banknote, conduct: Shirt, monitor: Eye, schedule: Clock, clients: Users } as const
+
 
 export default function Scope({ c, setC, ans, setAns, next }: {
   c: CaseInfo; setC: (c: CaseInfo) => void; ans: Ans; setAns: (a: Ans) => void; next: () => void
@@ -35,7 +38,7 @@ export default function Scope({ c, setC, ans, setAns, next }: {
         <div className="mt-3 grid gap-3">
           {INDICATORS.map((i) => (
             <div key={i.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-[3px] border-ink bg-white px-4 py-3">
-              <span className="font-semibold">{i.q}</span>
+              <span className="flex items-center gap-3 font-semibold"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border-[3px] border-ink bg-sun">{(() => { const I = ICONS[i.id]; return <I size={20} strokeWidth={2.6} /> })()}</span>{i.q}</span>
               <span role="radiogroup" aria-label={i.q} className="flex gap-2">
                 {(['yes', 'no', 'unsure'] as const).map((v) => (
                   <label key={v} className="cursor-pointer">

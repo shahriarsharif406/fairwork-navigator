@@ -1,4 +1,8 @@
 import { useEffect, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { Bell, Banknote, MessageSquare, Star, Paperclip, Fingerprint, Trash2 } from 'lucide-react'
+
+const KICON = { notification: Bell, payment: Banknote, support: MessageSquare, rating: Star, other: Paperclip } as const
 import { addEvidence, clearEvidence, deleteEvidence, KINDS, listEvidence, type Evidence, type Kind } from '../lib/db'
 
 export default function Vault({ ev, setEv, next, back }: { ev: Evidence[]; setEv: (e: Evidence[]) => void; next: () => void; back: () => void }) {
@@ -52,20 +56,20 @@ export default function Vault({ ev, setEv, next, back }: { ev: Evidence[]; setEv
       <h3 className="mt-8 font-display text-2xl font-extrabold">Timeline ({ev.length})</h3>
       {ev.length === 0 ? <p className="mt-2 font-semibold">Nothing yet. Add the notice, a payment statement and any support chat.</p> : (
         <ol className="mt-3 grid gap-3 border-l-[4px] border-ink pl-4">
-          {ev.map((e) => (
-            <li key={e.id} className="relative rounded-2xl border-[3px] border-ink bg-white p-4">
+          <AnimatePresence initial={false}>{ev.map((e) => { const KI = KICON[e.kind]; return (
+            <motion.li layout initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, scale: 0.9 }} key={e.id} className="relative rounded-2xl border-[3px] border-ink bg-white p-4">
               <span className="absolute -left-[27px] top-5 h-4 w-4 rounded-full border-[3px] border-ink bg-hot" aria-hidden="true" />
               <div className="flex flex-wrap items-center gap-2">
-                <span className="chip bg-sky">{KINDS.find((k) => k.id === e.kind)?.label}</span>
+                <span className="grid h-9 w-9 place-items-center rounded-xl border-[3px] border-ink bg-sky"><KI size={18} strokeWidth={2.8} /></span><span className="chip bg-sky">{KINDS.find((k) => k.id === e.kind)?.label}</span>
                 <span className="text-sm font-bold">{e.occurredAt ? e.occurredAt.replace('T', ' ') : 'date not set'}</span>
               </div>
               <p className="mt-1 font-display text-lg font-extrabold">{e.title}</p>
               {e.note && <p className="text-sm">{e.note}</p>}
               {e.fileName && <p className="text-sm font-semibold">File: {e.fileName}</p>}
-              <p className="mt-1 break-all font-mono text-xs">{e.fileName ? 'File SHA-256' : 'Entry fingerprint (text record)'} {e.sha256}</p>
-              <button className="mt-2 text-sm font-bold underline" onClick={async () => { if (!confirm('Remove this item from the vault?')) return; await deleteEvidence(e.id); setEv(await listEvidence()) }}>Remove</button>
-            </li>
-          ))}
+              <p className="mt-1 flex items-start gap-1 break-all font-mono text-xs"><Fingerprint size={14} className="mt-0.5 shrink-0" />{e.fileName ? 'File SHA-256' : 'Entry fingerprint (text record)'} {e.sha256}</p>
+              <button className="mt-2 inline-flex items-center gap-1 text-sm font-bold underline" onClick={async () => { if (!confirm('Remove this item from the vault?')) return; await deleteEvidence(e.id); setEv(await listEvidence()) }}>< Trash2 size={14} /> Remove</button>
+            </motion.li>
+          ) })}</AnimatePresence>
         </ol>
       )}
       <div className="mt-6 flex flex-wrap justify-between gap-3">

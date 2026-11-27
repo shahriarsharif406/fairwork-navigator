@@ -1,10 +1,17 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { motion, MotionConfig } from 'framer-motion'
-import Scope, { type Ans } from './components/Scope'
+import Scope from './components/Scope'
+import Sidebar from './components/Sidebar'
+import { loadSampleEvidence } from './lib/sample'
+import { SAMPLE_CASE, SAMPLE_ANS } from './lib/sample'
+import { clearEvidence } from './lib/db'
+import type { Ans } from './lib/summary'
+import type { RequestId } from './lib/letters'
+import { CalendarClock, Timer, Globe2 } from 'lucide-react'
 import Vault from './components/Vault'
 import Action from './components/Action'
 import { emptyCase, type CaseInfo } from './lib/letters'
-import type { Evidence } from './lib/db'
+import { listEvidence, type Evidence } from './lib/db'
 import { DISCLAIMER } from './data/rules'
 
 const Hero3D = lazy(() => import('./components/Hero3D'))
@@ -13,22 +20,31 @@ function webgl() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false }
 }
 
-const STEPS = ['Understand', 'Document', 'Act']
 
 export default function App() {
   const [step, setStep] = useState(0)
   const [c, setC] = useState<CaseInfo>(() => { try { return { ...emptyCase, ...JSON.parse(localStorage.getItem('fw-case') || '{}') } } catch { return emptyCase } })
   const [ans, setAns] = useState<Ans>(() => { try { return JSON.parse(localStorage.getItem('fw-ans') || '{}') } catch { return {} } })
   const [ev, setEv] = useState<Evidence[]>([])
+  const [picked, setPicked] = useState<RequestId[]>(['reasons', 'review'])
   const [gl] = useState(webgl)
   const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  useEffect(() => { listEvidence().then(setEv).catch(() => {}) }, [])
   useEffect(() => { try { localStorage.setItem('fw-ans', JSON.stringify(ans)) } catch { /* private mode */ } }, [ans])
   useEffect(() => { try { localStorage.setItem('fw-case', JSON.stringify(c)) } catch { /* private mode */ } }, [c])
+  const loadSample = async () => {
+    setC(SAMPLE_CASE); setAns(SAMPLE_ANS); setPicked(['reasons', 'review', 'human', 'systems', 'portable'])
+    setEv(await loadSampleEvidence()); go(0)
+  }
+  const wipe = async () => {
+    if (!confirm('Erase all case details and evidence from this browser?')) return
+    await clearEvidence(); setEv([]); setC(emptyCase); setAns({}); setPicked(['reasons', 'review']); go(0)
+  }
   const go = (n: number) => { setStep(n); document.getElementById('app')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) }
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="mx-auto max-w-6xl px-4 pb-16">
+    <div className="mx-auto max-w-7xl px-4 pb-16">
       <header className="grid items-center gap-4 py-8 md:grid-cols-2">
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.2, 0.9, 0.3, 1] }}>
           <p className="chip inline-block bg-sun">Free - private - no account</p>
@@ -53,19 +69,31 @@ export default function App() {
         ))}
       </section>
 
-      <main id="app" className="mt-12 scroll-mt-6">
-        <nav aria-label="Steps" className="mb-4 flex gap-2">
-          {STEPS.map((s, i) => (
-            <button key={s} onClick={() => go(i)} aria-current={i === step ? 'step' : undefined}
-              className={`chip cursor-pointer ${i === step ? 'bg-ink text-white' : 'bg-white'}`}>{i + 1}. {s}</button>
-          ))}
-        </nav>
-        <motion.div key={step} initial={{ opacity: 0, y: 20, rotateX: 6 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} transition={{ duration: 0.45 }}>
-          {step === 0 && <Scope c={c} setC={setC} ans={ans} setAns={setAns} next={() => go(1)} />}
-          {step === 1 && <Vault ev={ev} setEv={setEv} next={() => go(2)} back={() => go(0)} />}
-          {step === 2 && <Action c={c} setC={setC} ev={ev} back={() => go(1)} />}
-        </motion.div>
-      </main>
+      <section aria-label="Why now" className="mt-8 grid gap-4 md:grid-cols-3">
+        {[[CalendarClock, '2 Dec 2026', 'Deadline for EU countries to put the Platform Work Directive into national law (Art. 29).', 'bg-white'],
+          [Timer, '2 weeks', 'Time a platform has to answer a worker\'s review request in writing (Art. 11(2)).', 'bg-white'],
+          [Globe2, '406 to 8', 'Votes adopting ILO Convention No. 193 on platform work, June 2026 - the first global standard.', 'bg-white']].map(([Icon, big, txt, bg]) => { const I = Icon as typeof CalendarClock; return (
+          <div key={big as string} className={`card3d ${bg as string} flex items-center gap-4 p-4`}>
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border-[3px] border-ink bg-tang"><I strokeWidth={2.6} /></span>
+            <div><p className="font-display text-3xl font-extrabold leading-none text-grape">{big as string}</p><p className="mt-1 text-sm font-semibold">{txt as string}</p></div>
+          </div>) })}
+      </section>
+
+      <div id="app" className="mt-10 grid scroll-mt-6 gap-6 lg:grid-cols-[290px_1fr]">
+        <div className="order-2 lg:order-1"><Sidebar step={step} go={go} c={c} ans={ans} ev={ev} picked={picked} onSample={loadSample} onWipe={wipe} /></div>
+        <main className="order-1 lg:order-2">
+          <nav aria-label="Steps (mobile)" className="mb-3 flex gap-2 lg:hidden">
+            {['Understand', 'Document', 'Act'].map((n, i) => (
+              <button key={n} onClick={() => go(i)} aria-current={i === step ? 'step' : undefined} className={`chip flex-1 cursor-pointer ${i === step ? 'bg-ink text-white' : 'bg-white'}`}>{i + 1}. {n}</button>
+            ))}
+          </nav>
+          <motion.div key={step} initial={{ opacity: 0, y: 20, rotateX: 6 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} transition={{ duration: 0.45 }}>
+            {step === 0 && <Scope c={c} setC={setC} ans={ans} setAns={setAns} next={() => go(1)} />}
+            {step === 1 && <Vault ev={ev} setEv={setEv} next={() => go(2)} back={() => go(0)} />}
+            {step === 2 && <Action c={c} setC={setC} ev={ev} ans={ans} picked={picked} setPicked={setPicked} back={() => go(1)} />}
+          </motion.div>
+        </main>
+      </div>
 
       <footer className="mt-12 rounded-3xl border-[3px] border-ink bg-white p-5 text-sm font-semibold">
         <p>{DISCLAIMER}</p>
