@@ -31,7 +31,7 @@ Country-specific modules as laws are adopted, more languages, and testing the wo
 react, typescript, vite, tailwindcss, three.js, react-three-fiber, framer-motion, indexeddb, webcrypto, jspdf, github-pages
 
 ## Try it / links
-- Live: (GitHub Pages URL)
+- Live: https://shahriarsharif406.github.io/fairwork-navigator/
 - Code: https://github.com/shahriarsharif406/fairwork-navigator
 - Video: (YouTube URL, after approval)
 
